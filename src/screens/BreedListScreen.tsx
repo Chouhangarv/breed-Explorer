@@ -3,7 +3,7 @@ import {
   type FlashListRef,
   type ListRenderItemInfo,
 } from '@shopify/flash-list';
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -17,7 +17,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BreedCard, GroupHeader, ListSkeleton, useCardWidth } from '../components/BreedRow';
 import { Icon } from '../components/Icon';
-import { SyncBanner } from '../components/SyncStatus';
 import { Chip, PrimaryButton, RoundIconButton } from '../components/ui';
 import { config } from '../config';
 import { shortGroupName } from '../helper/derive';
@@ -108,8 +107,11 @@ export function BreedListScreen({ navigation }: ScreenProps<'BreedList'>) {
     [openBreed, q, cardWidth],
   );
 
+  // Spinner only for a sync the user asked for: background syncs stay silent.
+  const [pulling, setPulling] = useState(false);
   const onRefresh = useCallback(() => {
-    dispatch(syncBreeds({ force: true }));
+    setPulling(true);
+    dispatch(syncBreeds({ force: true })).finally(() => setPulling(false));
   }, [dispatch]);
 
   const clearAll = useCallback(() => {
@@ -158,20 +160,14 @@ export function BreedListScreen({ navigation }: ScreenProps<'BreedList'>) {
           />
         </View>
 
-        <View style={styles.statusRow}>
-          {showResultCount ? (
+        {showResultCount ? (
+          <View style={styles.statusRow}>
             <Text
               style={[t.bodyStrong, styles.flexShrink, { color: p.muted }]}
               accessibilityLiveRegion="polite">
               {total} {total === 1 ? 'result' : 'results'} in {groupCount}{' '}
               {groupCount === 1 ? 'group' : 'groups'}
             </Text>
-          ) : (
-            <Text style={[t.bodyStrong, styles.flexShrink, { color: p.muted }]}>
-              {totalBreeds > 0 ? `${totalBreeds} breeds` : ''}
-            </Text>
-          )}
-          {showResultCount ? (
             <Pressable
               onPress={clearAll}
               accessibilityRole="button"
@@ -179,10 +175,8 @@ export function BreedListScreen({ navigation }: ScreenProps<'BreedList'>) {
               style={[styles.redPill, { backgroundColor: p.accent }]}>
               <Text style={[t.pill, { color: p.onAccent }]}>Clear all</Text>
             </Pressable>
-          ) : null}
-        </View>
-
-        <SyncBanner breedCount={totalBreeds} />
+          </View>
+        ) : null}
 
         <ScrollView
           horizontal
@@ -240,7 +234,7 @@ export function BreedListScreen({ navigation }: ScreenProps<'BreedList'>) {
           contentContainerStyle={listPadding}
           refreshControl={
             <RefreshControl
-              refreshing={sync.status === 'syncing' && totalBreeds > 0}
+              refreshing={pulling}
               onRefresh={onRefresh}
               tintColor={p.accent}
               colors={[p.accent]}

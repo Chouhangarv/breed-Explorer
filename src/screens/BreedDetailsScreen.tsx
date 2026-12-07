@@ -19,7 +19,6 @@ import { FadeIn, InfoCell, Pill, RoundIconButton } from '../components/ui';
 import {
   capitalize,
   formatRange,
-  formatRelativeTime,
   overallRange,
   shortGroupName,
 } from '../helper/derive';
@@ -53,7 +52,7 @@ export function BreedDetailsScreen({ route, navigation }: ScreenProps<'BreedDeta
   const group = useAppSelector(s =>
     breed?.groupId ? groupSelectors.selectById(s, breed.groupId) : undefined,
   );
-  const { isOnline, lastSyncedAt } = useAppSelector(selectSync);
+  const { isOnline } = useAppSelector(selectSync);
   const [tab, setTab] = useState<TabKey>('overview');
 
   // All scroll-linked motion runs on the UI thread (native driver); JS only
@@ -110,12 +109,7 @@ export function BreedDetailsScreen({ route, navigation }: ScreenProps<'BreedDeta
 
   const weight = overallRange(breed.maleWeight, breed.femaleWeight);
   const heightRange = overallRange(breed.maleHeight, breed.femaleHeight);
-  const subtitle = [
-    breed.origin.country,
-    lastSyncedAt ? `Updated ${formatRelativeTime(lastSyncedAt)}` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const subtitle = breed.origin.country;
 
   const share = () =>
     Share.share({
